@@ -54,6 +54,7 @@ Sound effects are synthesised in `audio.js`.
 
 Music works like the radio in OutRun: picking a hero puts their song on, and the player can turn the dial at any time. The song carries on through the whole run until the dragon, who has a theme of their own.
 
+- The sound is 60s to 80s electronic music: analogue bass, pumping pads, gated snares, tape echo. Old tunes get a retrowave arrangement, as *Switched-On Bach* did in 1968.
 - Each hero's song should suit how they fight. Rex gets Mountain King because it starts slow and ends in a rampage.
 - New songs are public-domain compositions (check the composer died over 70 years ago, and it was published before 1930) or original, written as notes in `songs.js`.
 - A public-domain composition doesn't make a recording of it free to use. The one recording is The Bro's, kept from the 2017 original at the owner's request. Don't add more.

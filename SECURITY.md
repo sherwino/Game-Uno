@@ -4,7 +4,11 @@ Audited December 2026.
 
 ## Result
 
-No compromised library or CDN was found. The remaster and Workshop have no runtime dependencies, and no page makes a third-party request. A Content-Security-Policy on every page enforces that.
+No compromised library or CDN was found. The remaster and Workshop have no runtime dependencies, and no page loads anything from a third party. The remaster can contact one outside address, the project's own scoreboard. A Content-Security-Policy on every page enforces that.
+
+## Scoreboard
+
+The service in `server/` also has no packages. It stores only posted scores (initials, score, hero, difficulty, wave) and how many fights were started each day. IP addresses are used in memory to slow down spam and are never stored by the service, though Vercel handles them like any web host. Scores are checked for plausibility, not proven, so a determined cheat could still fake one.
 
 ## Libraries (original game only)
 

@@ -7,6 +7,7 @@ A browser brawler that started in 2017 as Game-Uno. Get locked in, get swarmed, 
 - **Story:** seven areas and a dragon, with five heroes (one to unlock)
 - **Come At Me Bro:** endless survival
 - **Radio:** every hero has their own song, and you can turn the dial
+- **Scoreboard:** arcade-style initials and no trackers (needs the [service](server/README.md) running)
 - **Workshop:** build your own heroes, NPCs and levels, and play them straight away
 - Works on phones, tablets and desktops with touch, keyboard or gamepad
 

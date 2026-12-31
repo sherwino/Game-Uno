@@ -4,6 +4,7 @@ const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..', 'docs'), out = process.argv[2];
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', mp3: 'audio/mpeg', json: 'application/json' };
+const BOARD = 'https://scores.test'; const posted = [];
 const server = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : d); }); });
 
 (async () => {
@@ -12,7 +13,7 @@ const server = http.createServer((q, r) => { let f = path.join(root, decodeURICo
   const open = async (opts, url) => {
     const ctx = await browser.newContext(opts), p = await ctx.newPage();
     p.on('pageerror', (e) => problems.push(url + ' ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') problems.push(url + ' ' + m.text()); });
-    p.on('request', (r) => { if (!r.url().startsWith(base) && !/^(data|blob):/.test(r.url())) problems.push('third-party request ' + r.url()); });
+    p.on('request', (r) => { if (!r.url().startsWith(base) && !/^(data|blob):/.test(r.url()) && !r.url().startsWith(BOARD + '/api/')) problems.push('third-party request ' + r.url()); });
     await p.goto(base + url); return p;
   };
   const snap = async (p, n) => { if (out) await p.screenshot({ path: path.join(out, n + '.png') }); };
@@ -38,6 +39,20 @@ const server = http.createServer((q, r) => { let f = path.join(root, decodeURICo
   await p.evaluate(() => { LAH.game.win(); }); await p.waitForSelector('#screen-win:not([hidden])'); await snap(p, 'win'); assert.equal(await p.evaluate(() => LAH.save.dev), true, 'the Dev unlocks');
   await p.evaluate(() => { LAH.play(2); const q = LAH.game.player; q.lives = 1; q.inv = 0; q.hp = 1; q.hurt(50, 0); }); await p.waitForSelector('#screen-over:not([hidden])', { timeout: 9000 }); await snap(p, 'over'); await p.click('#retry'); assert.equal(await p.evaluate(() => LAH.game.arenaIdx), 2);
   const fps = await p.evaluate(() => new Promise((ok) => { let n = 0; const s = performance.now(); const f = () => { n++; performance.now() - s < 1500 ? requestAnimationFrame(f) : ok(Math.round(n / 1.5)); }; f(); })); console.log('fps (software rendering)', fps); await p.close();
+
+  // Scoreboard, against a stand-in for the service: post a score, see it, survive an outage.
+  const boarded = async (opts, down) => {
+    const ctx = await browser.newContext(opts), q = await ctx.newPage(); q.on('pageerror', (e) => problems.push('board ' + e.message)); let b = { story: Array.from({ length: 9 }, (_, i) => ({ name: 'CPU', score: 9e6 - i, hero: 'bun', difficulty: 'legend' })), survival: [], plays: 1234 };
+    await q.route('**/js/config.js', async (r) => { const f = await r.fetch(); await r.fulfill({ response: f, body: (await f.text()).replace(/SCOREBOARD = '[^']*'/, `SCOREBOARD = '${BOARD}'`) }); });
+    await q.route('**/remastered/?debug', async (r) => { const f = await r.fetch(); await r.fulfill({ response: f, body: (await f.text()).replace(/connect-src 'self'[^;]*/, `connect-src 'self' ${BOARD}`) }); });
+    await q.route(BOARD + '/**', async (r) => { if (down) return r.abort(); const d = r.request().postDataJSON(); if (d) { posted.push(d); b = { ...b, story: [...b.story, { name: d.name, score: d.score, hero: d.hero, difficulty: d.difficulty }], rank: 10 }; } await r.fulfill({ json: b, headers: { 'access-control-allow-origin': '*' } }); });
+    await q.goto(base + 'remastered/?debug'); await q.waitForSelector('#screen-title:not([hidden])'); return q;
+  };
+  p = await boarded({ viewport: { width: 1366, height: 768 } }); await p.evaluate(() => { LAH.save.hero = 'rex'; LAH.play(0); LAH.game.score = 4200; LAH.game.win(); }); await p.waitForSelector('#screen-win .post:not([hidden])'); await snap(p, 'post-score');
+  await p.focus('#initials-win'); for (const k of ['ArrowUp', 'ArrowRight', 'ArrowDown']) await p.keyboard.press(k); assert.equal(await p.inputValue('#initials-win'), 'B9A'); await p.fill('#initials-win', 'zp'); await p.keyboard.press('Enter'); assert.equal(posted.length, 0); await p.fill('#initials-win', 'ztp'); await p.keyboard.press('Enter'); await p.waitForSelector('.boards .mine'); assert.equal(posted[0].name, 'ZTP'); assert.equal(posted[0].hero, 'rex'); await snap(p, 'board');
+  await p.keyboard.press('Escape'); await p.waitForSelector('#screen-title:not([hidden])'); await p.close();
+  p = await boarded(devices['iPhone 13']); await p.tap('[data-do=board]'); await p.waitForFunction(() => document.querySelectorAll('#board-story li').length === 9); await snap(p, 'board-phone'); await fits(p, 'board'); await p.close();
+  p = await boarded({ viewport: { width: 1000, height: 700 } }, true); await p.click('[data-do=board]'); await p.waitForFunction(() => /answer/.test(document.querySelector('#board-note').textContent)); await p.close();
 
   // Workshop: build one of each, test-play them, and use them in the game.
   p = await open({ viewport: { width: 1366, height: 820 } }, 'workshop/'); await p.waitForTimeout(500); await p.click('#new'); await p.getByLabel('Name', { exact: true }).fill('Zed'); await p.getByLabel('Body').selectOption('rex'); await p.click('text=Punch >> nth=0'); await p.waitForTimeout(150); await snap(p, 'workshop-hero');

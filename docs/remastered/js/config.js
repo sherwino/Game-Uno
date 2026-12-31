@@ -1,6 +1,10 @@
 // All tunable data lives here: world geometry, heroes, enemies, waves.
 // Units are world pixels and simulation steps (60 steps = 1 second).
 
+// Address of the scoreboard service in server/. Empty hides the scoreboard. When it's set,
+// the same address has to be in connect-src in index.html.
+export const SCOREBOARD = '';
+
 export const WORLD = { w: 10906, h: 768, ground: 728, shore: 6440, water: 722 };
 
 // One-way platforms traced from the original hand-drawn collision.png.

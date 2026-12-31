@@ -56,6 +56,7 @@
       <button data-do="story" data-first type="button" class="primary">Story</button>
       <button data-do="survival" type="button">Come At Me Bro</button>
       <button data-do="levels" type="button" hidden>Custom levels</button>
+      <button data-do="board" type="button" hidden>Scoreboard</button>
       <button data-do="help" type="button">Controls</button>
       <button data-do="mute" data-mute type="button">Sound: on</button>
       <a href="../workshop/">Workshop</a>
@@ -90,6 +91,13 @@
     <h2>Custom levels</h2>
     <nav id="level-list"></nav>
     <button data-do="title" type="button">Back</button>
+  </section>
+
+  <section id="screen-board" class="screen" hidden>
+    <h2>Scoreboard</h2>
+    <p id="board-note" role="status"></p>
+    <div class="boards"><section><h3>Story</h3><ol id="board-story"></ol></section><section><h3>Come At Me Bro</h3><ol id="board-survival"></ol></section></div>
+    <button data-do="title" data-first type="button" class="primary">Back</button>
   </section>
 
   <section id="screen-help" class="screen" hidden>
@@ -133,6 +141,11 @@
   <section id="screen-over" class="screen" hidden>
     <h2>Game over, dude</h2>
     <dl id="over-stats" class="results"></dl>
+    <form class="post" hidden>
+      <label for="initials-over">You made the top ten. Your initials?</label>
+      <input id="initials-over" type="text" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAA"><button type="submit">Post score</button>
+      <p role="status"></p>
+    </form>
     <nav>
       <button data-do="retry" id="retry" data-first type="button" class="primary">Continue from here</button>
       <button data-do="again" type="button">Change hero</button>
@@ -143,6 +156,11 @@
   <section id="screen-win" class="screen" hidden>
     <div class="ranked"><h2>Last hero standing</h2><b id="rank">S</b></div>
     <dl id="win-stats" class="results"></dl>
+    <form class="post" hidden>
+      <label for="initials-win">You made the top ten. Your initials?</label>
+      <input id="initials-win" type="text" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAA"><button type="submit">Post score</button>
+      <p role="status"></p>
+    </form>
     <p id="unlock" hidden>New hero unlocked: The Dev, hand-drawn in 2017.</p>
     <nav>
       <button data-do="survival" data-first type="button" class="primary">Come At Me Bro</button>

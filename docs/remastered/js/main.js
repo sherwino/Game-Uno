@@ -7,6 +7,7 @@ import { Renderer } from './render.js';
 import { loadArt, dressCustom, sheets, drawActor } from './sprites.js';
 import * as audio from './audio.js';
 import { SONGS, DIAL } from './songs.js';
+import { online, getBoard, postScore, countPlay } from './online.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const KEY = 'last-action-hero.v1';
@@ -42,7 +43,7 @@ function startDemo() {
 function play(arena = 0) {
   demo = false; paused = false;
   game = new Game({ mode, level, only, hero: save.hero, difficulty: save.difficulty, arena, viewW: view.vw, viewH: view.vh, onEvent, sfx: audio.sfx });
-  show(null); hudReset(); tuneIn(); hud(true);
+  show(null); hudReset(); tuneIn(); hud(true); countPlay();
   banner(mode === 'survival' ? 'Come At Me Bro' : level.arenas[arena].name, mode === 'survival' ? 'Survive as long as you can' : 'Clear every wave to move on');
 }
 
@@ -77,7 +78,48 @@ function finish(d, won) {
   const dl = $(won ? '#win-stats' : '#over-stats'); dl.replaceChildren(...rows.map(([k, v]) => { const r = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; r.append(a, b); return r; }));
   if (won) { $('#rank').textContent = d.rank; $('#unlock').hidden = !unlocked; audio.music('menu'); audio.sfx('clear'); }
   else $('#retry').textContent = mode === 'survival' ? 'Run it back' : 'Continue from here';
-  $('#go').hidden = true; show(won ? 'win' : 'over');
+  $('#go').hidden = true; show(won ? 'win' : 'over'); offerPost(d, won);
+}
+
+// ---- scoreboard --------------------------------------------------------------
+let posting = null;
+// Only the standard game counts: no custom heroes, NPCs or levels.
+async function offerPost(d, won) {
+  for (const f of $$('.post')) f.hidden = true; posting = null;
+  if (!online() || only || level !== STORY || HEROES[save.hero].custom || d.score < 1) return;
+  const entry = { mode, hero: save.hero, difficulty: save.difficulty, score: d.score, kills: d.kills, steps: d.steps, wave: d.wave || 0 }, at = game;
+  try {
+    const list = (await getBoard())[mode]; if (game !== at || !['win', 'over'].includes(screen) || (list.length >= 10 && d.score <= list[9].score)) return;
+    const f = $(`#screen-${won ? 'win' : 'over'} .post`); posting = entry; f.hidden = false; f.querySelector('p').textContent = ''; f.querySelector('input').value = save.initials || ''; f.querySelector('button').disabled = false;
+  } catch { /* offline: nothing to offer */ }
+}
+for (const f of $$('.post')) f.addEventListener('submit', async (e) => {
+  e.preventDefault(); const i = f.querySelector('input'), b = f.querySelector('button'), p = f.querySelector('p'), name = i.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!posting || b.disabled) return; if (name.length !== 3) { p.textContent = 'Three letters or numbers, arcade rules.'; i.focus(); return; }
+  b.disabled = true; p.textContent = 'Posting';
+  try { const m = posting.mode, r = await postScore({ ...posting, name }); posting = null; save.initials = name; writeSave(); f.hidden = true; audio.sfx('power'); drawBoard(r, r.rank && { mode: m, rank: r.rank }); show('board'); } catch (x) { b.disabled = false; p.textContent = x.message === 'name' ? 'Pick different initials.' : 'The scoreboard didn\'t answer. Try again in a minute.'; }
+});
+function drawBoard(d, mine) {
+  $('#board-note').textContent = d.plays ? `${d.plays.toLocaleString()} fights started so far` : mine ? `You're number ${mine.rank}` : '';
+  for (const m of ['story', 'survival']) $('#board-' + m).replaceChildren(...(d[m].length ? d[m].map((s, i) => {
+    const li = document.createElement('li'), put = (t, x) => { const n = document.createElement(t); n.textContent = x; li.append(n); };
+    put('span', i + 1); put('b', s.name); put('small', [HEROES[s.hero] ? HEROES[s.hero].name : s.hero, DIFFICULTY[s.difficulty] ? DIFFICULTY[s.difficulty].name : '', s.wave ? `wave ${s.wave}` : ''].filter(Boolean).join(', ')); put('span', Number(s.score).toLocaleString());
+    if (mine && mine.mode === m && mine.rank === i + 1) li.className = 'mine'; return li;
+  }) : [Object.assign(document.createElement('li'), { textContent: '', className: 'none' })]));
+  for (const li of $$('.boards .none')) { const t = document.createElement('small'); t.textContent = 'Nobody yet. Go and be first.'; t.style.gridColumn = '1 / -1'; li.append(t); }
+}
+async function openBoard() {
+  show('board'); for (const o of $$('.boards ol')) o.replaceChildren(); $('#board-note').textContent = 'Loading';
+  try { drawBoard(await getBoard()); } catch { $('#board-note').textContent = 'The scoreboard didn\'t answer. Try again in a minute.'; }
+}
+// Arcade-style entry for arrows and gamepads: up and down change the letter, left and right move.
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function spell(dx, dy) {
+  const i = document.activeElement; if (!i || i.tagName !== 'INPUT') return false;
+  const v = i.value.toUpperCase().padEnd(3, 'A').slice(0, 3).split(''), at = Math.max(0, Math.min(2, (+i.dataset.at || 0) + dx));
+  if (dx && at === (+i.dataset.at || 0)) { i.dataset.at = 0; return false; }
+  if (dy) v[at] = ABC[(ABC.indexOf(v[at]) - dy + 36) % 36];
+  i.value = v.join(''); i.dataset.at = at; i.setSelectionRange(at, at + 1); audio.sfx('move'); return true;
 }
 
 // ---- HUD ------------------------------------------------------------------
@@ -167,7 +209,7 @@ const actions = {
   start: () => play(), resume: () => setPaused(false), pause: () => setPaused(true),
   restart: () => { const a = game.arenaIdx; audio.suspend(false); play(mode === 'story' ? a : 0); },
   retry: () => { game.retry(); show(null); hudReset(); tuneIn(); }, again: () => openSelect(mode, level),
-  levels: () => show('levels'), tune: () => turnDial(1), tuneback: () => turnDial(-1),
+  levels: () => show('levels'), board: openBoard, tune: () => turnDial(1), tuneback: () => turnDial(-1),
   mute: () => { save.muted = !save.muted; writeSave(); audio.setMuted(save.muted); syncMute(); },
 };
 document.addEventListener('click', (e) => {
@@ -181,8 +223,9 @@ if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'
 
 // Arrow keys and the pad move between menu buttons by where they sit on screen.
 function moveFocus(dx, dy) {
+  if (spell(dx, dy)) return;
   const s = screen && $('#screen-' + screen); if (!s) return;
-  const list = [...s.querySelectorAll('button, a[href]')].filter((b) => !b.disabled && b.offsetParent), cur = document.activeElement;
+  const list = [...s.querySelectorAll('button, a[href], input')].filter((b) => !b.disabled && b.offsetParent), cur = document.activeElement;
   if (!list.includes(cur)) { if (list[0]) list[0].focus(); return; }
   const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, score = 1e9;
   for (const b of list) if (b !== cur) { const r = b.getBoundingClientRect(), x = r.left + r.width / 2 - ax, y = r.top + r.height / 2 - ay, along = x * dx + y * dy, off = Math.abs(x * dy) + Math.abs(y * dx); if (along > 6 && along + off * 2.2 < score) { score = along + off * 2.2; best = b; } }
@@ -193,9 +236,9 @@ addEventListener('keydown', (e) => {
   if (d) { e.preventDefault(); moveFocus(...d); } else if (e.code === 'KeyZ' && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.click();
   else if (screen === 'select' && e.key === 'Enter' && document.activeElement.classList.contains('hero') && document.activeElement.getAttribute('aria-disabled') !== 'true') { e.preventDefault(); play(); }
 });
-function padMenu() { if (!screen) return; for (const k of input.padEdges) { if (k === 'left' || k === 'b14') moveFocus(-1, 0); else if (k === 'right' || k === 'b15') moveFocus(1, 0); else if (k === 'up' || k === 'b12') moveFocus(0, -1); else if (k === 'down' || k === 'b13') moveFocus(0, 1); else if (k === 'b0' && document.activeElement && document.activeElement.click) { audio.unlock(); const h = document.activeElement.classList.contains('hero'); if (h && document.activeElement.getAttribute('aria-disabled') !== 'true') play(); else document.activeElement.click(); return; } } }
+function padMenu() { if (!screen) return; for (const k of input.padEdges) { if (k === 'left' || k === 'b14') moveFocus(-1, 0); else if (k === 'right' || k === 'b15') moveFocus(1, 0); else if (k === 'up' || k === 'b12') moveFocus(0, -1); else if (k === 'down' || k === 'b13') moveFocus(0, 1); else if (k === 'b0' && document.activeElement && document.activeElement.click) { audio.unlock(); if (document.activeElement.form) { document.activeElement.form.requestSubmit(); return; } const h = document.activeElement.classList.contains('hero'); if (h && document.activeElement.getAttribute('aria-disabled') !== 'true') play(); else document.activeElement.click(); return; } } }
 
-input.onPause = () => { if (['help', 'select', 'levels'].includes(screen)) { audio.sfx('click'); show('title'); audio.music('menu'); } else setPaused(!paused); };
+input.onPause = () => { if (['help', 'select', 'levels', 'board'].includes(screen)) { audio.sfx('click'); show('title'); audio.music('menu'); } else setPaused(!paused); };
 input.onTune = () => { if (screen === 'select' || screen === 'pause' || (!screen && !demo)) turnDial(1); };
 input.onTouch = () => audio.unlock();
 input.bindTouch($('#touch'));
@@ -218,6 +261,7 @@ function loop(now) {
 }
 function startDemoQuiet() { game = new Game({ mode: 'survival', hero: ['bro', 'rex', 'shade', 'bun'][tick % 4], difficulty: 'chill', viewW: view.vw, viewH: view.vh }); }
 
+$('[data-do=board]').hidden = !online();
 audio.setMuted(save.muted); syncMute(); syncDifficulty(); layout();
 Promise.all([loadArt((p) => { $('#load').style.transform = `scaleX(${p})`; }), document.fonts ? document.fonts.load('20px "Permanent Marker"').catch(() => {}) : null, loadContent()])
   .then(() => { dressCustom(HEROES, ENEMIES); if (!HEROES[save.hero] || (HEROES[save.hero].locked && !save.dev)) save.hero = 'bro'; buildSelect(); buildLevels(); startDemo(); testDrive(); last = performance.now(); requestAnimationFrame(loop); if (new URLSearchParams(location.search).has('debug')) window.LAH = { get game() { return game; }, save, play: (a, m = 'story') => { mode = m; level = STORY; only = null; play(a); }, view: () => view, bot: () => makeBot(), song: () => audio.playing() }; })
