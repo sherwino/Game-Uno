@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Last Action Hero: Remastered</title>
+  <meta name="description" content="A side-scrolling brawler. Everybody is coming at you, bro.">
+  <meta name="theme-color" content="#14110f">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <link rel="icon" href="../icon.png">
+  <link rel="stylesheet" href="../fonts/font.css">
+  <link rel="stylesheet" href="css/game.css">
+</head>
+<body data-screen="loading">
+  <main id="stage">
+    <canvas id="game" aria-label="Game view"></canvas>
+
+    <div id="hud">
+      <div class="me">
+        <canvas id="h-face" width="64" height="64" aria-hidden="true"></canvas>
+        <div>
+          <div class="who"><b id="h-name"></b> <span id="h-lives"></span></div>
+          <div class="bar hp"><i id="h-hp"></i></div>
+          <div class="bar meter"><i id="h-meter"></i></div>
+          <div id="h-weapon"></div>
+        </div>
+      </div>
+      <div class="right"><div id="h-score">0</div><div id="wave"></div></div>
+      <button class="pausebtn" data-do="pause" type="button" aria-label="Pause"></button>
+      <div id="boss" hidden><b>The Dragon</b><div class="bar"><i id="h-bosshp"></i></div></div>
+      <div class="combo"><b id="h-combo">0</b><span id="h-mult">hits</span></div>
+      <div id="go" hidden><b>GO</b><i></i></div>
+      <div id="banner"><b></b><span></span></div>
+      <div id="shout" aria-live="polite"></div>
+    </div>
+  </main>
+
+  <div id="touch" aria-hidden="true">
+    <div class="stick"><div class="ring"><div class="nub"></div></div></div>
+    <div class="pads">
+      <button data-act="special" id="b-special" tabindex="-1">Special</button>
+      <button data-act="heavy" tabindex="-1">Heavy</button>
+      <button data-act="dash" tabindex="-1">Slide</button>
+      <button data-act="shoot" tabindex="-1">Shoot</button>
+      <button data-act="punch" tabindex="-1">Punch</button>
+      <button data-act="jump" tabindex="-1">Jump</button>
+    </div>
+  </div>
+
+  <div id="loading" class="screen"><p>Loading</p><div class="bar"><i id="load"></i></div></div>
+
+  <section id="screen-title" class="screen" hidden>
+    <h1>Last Action Hero</h1>
+    <nav>
+      <button data-do="story" data-first type="button" class="primary">Story</button>
+      <button data-do="survival" type="button">Come At Me Bro</button>
+      <button data-do="levels" type="button" hidden>Custom levels</button>
+      <button data-do="help" type="button">Controls</button>
+      <button data-do="mute" data-mute type="button">Sound: on</button>
+      <a href="../workshop/">Workshop</a>
+      <a href="../">Original or Remastered</a>
+    </nav>
+    <p id="records"></p>
+  </section>
+
+  <section id="screen-select" class="screen" hidden>
+    <header><h2>Pick your hero</h2><span id="select-mode"></span></header>
+    <div id="heroes" role="radiogroup" aria-label="Hero"></div>
+    <div class="detail">
+      <div class="words"><h3 id="d-name"></h3><p id="d-tag"></p><p id="d-special"></p></div>
+      <dl class="stats">
+        <div><dt>Power</dt><dd class="bar" role="img"><i id="s-power"></i></dd></div>
+        <div><dt>Speed</dt><dd class="bar" role="img"><i id="s-speed"></i></dd></div>
+        <div><dt>Tough</dt><dd class="bar" role="img"><i id="s-tough"></i></dd></div>
+      </dl>
+    </div>
+    <footer>
+      <button data-do="title" type="button">Back</button>
+      <div class="seg" role="radiogroup" aria-label="Difficulty">
+        <button data-diff="chill" role="radio" type="button">Chill</button><button data-diff="bro" role="radio" type="button">Bro</button><button data-diff="legend" role="radio" type="button">Legend</button>
+      </div>
+      <button data-do="start" type="button" class="primary">Fight</button>
+    </footer>
+  </section>
+
+  <section id="screen-levels" class="screen" hidden>
+    <h2>Custom levels</h2>
+    <nav id="level-list"></nav>
+    <button data-do="title" type="button">Back</button>
+  </section>
+
+  <section id="screen-help" class="screen" hidden>
+    <h2>Controls</h2>
+    <table>
+      <thead><tr><th scope="col">Move</th><th scope="col">Keyboard</th><th scope="col">Gamepad</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Run</th><td>Left / Right or A / D</td><td>Stick</td></tr>
+        <tr><th scope="row">Jump, then jump again</th><td>Up, W or Space</td><td>A</td></tr>
+        <tr><th scope="row">Crouch</th><td>Down or S</td><td>Stick down</td></tr>
+        <tr><th scope="row">Drop off a platform</th><td>Down + Jump</td><td>Down + A</td></tr>
+        <tr><th scope="row">Punch (hold to combo)</th><td>Z or J</td><td>X</td></tr>
+        <tr><th scope="row">Heavy, or slam in the air</th><td>X or K</td><td>B</td></tr>
+        <tr><th scope="row">Shoot (hold)</th><td>C or L</td><td>Trigger</td></tr>
+        <tr><th scope="row">Slide, then sprint</th><td>Shift</td><td>Bumper</td></tr>
+        <tr><th scope="row">Special (yellow bar full)</th><td>V or I</td><td>Y</td></tr>
+        <tr><th scope="row">Pause</th><td>P or Esc</td><td>Start</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>Punch a projectile to send it back.</li>
+      <li>You can't be hit at the start of a slide.</li>
+      <li>Fries heal you and charge your special.</li>
+      <li>Shoot the flying capsule for a better weapon.</li>
+    </ul>
+    <button data-do="title" data-first type="button" class="primary">Got it</button>
+  </section>
+
+  <section id="screen-pause" class="screen" hidden>
+    <h2>Paused</h2>
+    <nav>
+      <button data-do="resume" data-first type="button" class="primary">Resume</button>
+      <button data-do="restart" type="button">Restart section</button>
+      <button data-do="mute" data-mute type="button">Sound: on</button>
+      <button data-do="title" type="button">Quit to title</button>
+    </nav>
+  </section>
+
+  <section id="screen-over" class="screen" hidden>
+    <h2>Game over, dude</h2>
+    <dl id="over-stats" class="results"></dl>
+    <nav>
+      <button data-do="retry" id="retry" data-first type="button" class="primary">Continue from here</button>
+      <button data-do="again" type="button">Change hero</button>
+      <button data-do="title" type="button">Quit to title</button>
+    </nav>
+  </section>
+
+  <section id="screen-win" class="screen" hidden>
+    <div class="ranked"><h2>Last hero standing</h2><b id="rank">S</b></div>
+    <dl id="win-stats" class="results"></dl>
+    <p id="unlock" hidden>New hero unlocked: The Dev, hand-drawn in 2017.</p>
+    <nav>
+      <button data-do="survival" data-first type="button" class="primary">Come At Me Bro</button>
+      <button data-do="again" type="button">Play again</button>
+      <button data-do="title" type="button">Quit to title</button>
+    </nav>
+  </section>
+
+  <noscript>This game needs JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

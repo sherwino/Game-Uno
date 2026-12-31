@@ -1,59 +1,21 @@
 <!doctype html>
-
 <html lang="en">
-
 <head>
   <meta charset="utf-8">
-  <link rel="stylesheet" href="./css/game.min.css">
-  <script src="./js/lib/jquery-3.1.1.min.js"></script>
-  <link href="https://fonts.googleapis.com/css?family=Permanent+Marker" rel="stylesheet">
-  <script src="./js/game.js"></script>
-  <script src="./js/hero.js"></script>
-  <!-- p5 min needs to load before play or sound -->
-  <script src="./js/lib/p5.min.js"></script>
-  <script src="./js/lib/p5.play.js"></script>
-  <script src="./js/lib/p5.sound.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Last Action Hero</title>
+  <meta name="description" content="Play the 2017 original or the finished remaster.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="fonts/font.css">
+  <link rel="stylesheet" href="launch.css">
 </head>
-
 <body>
-  <div class = "overlay">
-    <span class = "controlsText newGame">
-          <h2>Controls</h2>
-          <div>
-            <p>Left / Right = Run</p>
-            <p>Shift = Turbo</p>
-            <p>Up = Jump</p>
-            <p>Down = Crouch</p>
-            <p>Z, X = Punch</p>
-            <p>C = Shoot</p>
-            <p>P = Play/Pause</p>
-          </div>
-
-    </span>
-    <span class="titleImg newGame">Last Action Hero</span>
-    <span class="titleImg playAgain">Game Over</span>
-    <div class = "charSelect newGame">
-      <span id="select">Select Hero</span>
-      <span id="charID1"></span><span id="charID2"></span><span id="charID3"></span>
-    </div>
-    <span class="buttonSpacer"></span>
-    <button class="newGame">START GAME</button>
-    <button class="playAgain">PLAY AGAIN?</button>
-  </div>
-  <div class ="healthOverlay">
-    <div id="p1"></div>
-    <div id="p1Score">----P1Score---</div>
-    <div id="gameTimer">----Timer---</div>
-    <div id="p2Score">----P2Score---</div>
-    <div id="p2"></div>
-  </div>
-  <!-- <div class = "scoreBoard">
-    <p><span id="seconds">00</span>:<span id="tens">00</span></p>
-  </div> -->
-
-
-
+  <h1>Last Action Hero</h1>
+  <main>
+    <a href="remastered/"><img src="launch-remastered.jpg" alt="A fight in front of the wrecked submarine"><div><b>Remastered</b><span>Five heroes, seven areas, a dragon and a survival mode. Phone, tablet, keyboard or gamepad.</span></div></a>
+    <a href="original/"><img src="launch-original.jpg" alt="The 2017 version, with bees closing in"><div><b>Original</b><span>The 2017 build, bugs and all. Needs a keyboard and a wide screen.</span></div></a>
+  </main>
+  <footer><a href="workshop/">Workshop: build your own heroes, NPCs and levels</a></footer>
 </body>
-
-
 </html>

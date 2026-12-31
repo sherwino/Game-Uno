@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Last Action Hero: Workshop</title>
+  <meta name="description" content="Build heroes, NPCs and levels for Last Action Hero.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <link rel="icon" href="../icon.png">
+  <link rel="stylesheet" href="../fonts/font.css">
+  <link rel="stylesheet" href="workshop.css">
+</head>
+<body>
+  <header>
+    <h1>Workshop</h1>
+    <div role="tablist" aria-label="Builder">
+      <button role="tab" id="tab-heroes" data-tab="heroes" aria-selected="true" type="button">Heroes</button>
+      <button role="tab" id="tab-npcs" data-tab="npcs" aria-selected="false" type="button">NPCs</button>
+      <button role="tab" id="tab-levels" data-tab="levels" aria-selected="false" type="button">Levels</button>
+    </div>
+    <div class="io">
+      <button id="import" type="button">Import</button><button id="export" type="button">Export</button><a href="../remastered/">Back to the game</a>
+      <input id="file" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+  <div class="items"><label for="pick">Editing</label><select id="pick"></select><button id="new" type="button">New</button><button id="copy" type="button">Duplicate</button><button id="del" type="button">Delete</button><button id="test" type="button" class="go">Test play</button><span id="status" role="status"></span></div>
+  <main>
+    <section id="view">
+      <canvas id="preview" width="960" height="420"></canvas>
+      <div id="anims" role="group" aria-label="Preview animation"></div>
+      <div id="map" hidden>
+        <div class="tools" role="group" aria-label="Map tool">
+          <button data-tool="select" type="button" aria-pressed="true">Move</button><button data-tool="platform" type="button" aria-pressed="false">Draw platform</button><button data-tool="fries" type="button" aria-pressed="false">Place fries</button><button data-tool="area" type="button" aria-pressed="false">Draw area</button>
+          <button id="map-del" type="button" disabled>Delete selected</button><label>Zoom <input id="zoom" type="range" min="0.25" max="1" step="0.05" value="0.55"></label>
+        </div>
+        <div id="scroll" tabindex="0" aria-label="Level map"><canvas id="mapcv"></canvas></div>
+        <ul id="problems"></ul>
+      </div>
+    </section>
+    <form id="form" autocomplete="off"></form>
+  </main>
+  <noscript>The Workshop needs JavaScript.</noscript>
+  <script type="module" src="workshop.js"></script>
+</body>
+</html>
