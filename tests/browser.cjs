@@ -4,7 +4,7 @@ const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..', 'docs'), out = process.argv[2];
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', jpg: 'image/jpeg', woff2: 'font/woff2', mp3: 'audio/mpeg', json: 'application/json' };
-const BOARD = 'https://scores.test'; const posted = [];
+const LIVE = 'https://game-uno-server.vercel.app', BOARD = 'https://scores.test'; const posted = [];
 const server = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[f.split('.').pop()] || 'text/plain' }); r.end(e ? '' : d); }); });
 
 (async () => {
@@ -13,7 +13,8 @@ const server = http.createServer((q, r) => { let f = path.join(root, decodeURICo
   const open = async (opts, url) => {
     const ctx = await browser.newContext(opts), p = await ctx.newPage();
     p.on('pageerror', (e) => problems.push(url + ' ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') problems.push(url + ' ' + m.text()); });
-    p.on('request', (r) => { if (!r.url().startsWith(base) && !/^(data|blob):/.test(r.url()) && !r.url().startsWith(BOARD + '/api/')) problems.push('third-party request ' + r.url()); });
+    p.on('request', (r) => { if (!r.url().startsWith(base) && !/^(data|blob):/.test(r.url()) && !r.url().startsWith(LIVE + '/api/board')) problems.push('third-party request ' + r.url()); });
+    await p.route(LIVE + '/**', (r) => r.fulfill({ json: { story: [], survival: [], plays: 0 }, headers: { 'access-control-allow-origin': '*' } })); // tests never touch the real scoreboard
     await p.goto(base + url); return p;
   };
   const snap = async (p, n) => { if (out) await p.screenshot({ path: path.join(out, n + '.png') }); };

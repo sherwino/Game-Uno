@@ -3,7 +3,7 @@
 
 // Address of the scoreboard service in server/. Empty hides the scoreboard. When it's set,
 // the same address has to be in connect-src in index.html.
-export const SCOREBOARD = '';
+export const SCOREBOARD = 'https://game-uno-server.vercel.app';
 
 export const WORLD = { w: 10906, h: 768, ground: 728, shore: 6440, water: 722 };
 
