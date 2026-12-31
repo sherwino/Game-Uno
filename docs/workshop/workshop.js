@@ -1,5 +1,6 @@
 import { HEROES, ENEMIES, STORY, WEAPONS, WORLD, BOAT, ARENAS } from '../remastered/js/config.js';
 import { loadArt, sheets, tintedSheet, drawActor, img } from '../remastered/js/sprites.js';
+import { SONGS } from '../remastered/js/songs.js';
 import * as C from '../remastered/js/content.js';
 
 const $ = (s) => document.querySelector(s);
@@ -45,7 +46,7 @@ const tint = (o) => { o.tint = o.tint || {}; return [slider('Hue', o.tint, 'hue'
 function heroForm() {
   const h = cur(); h.shot = h.shot || {}; const R = C.HERO_RANGES, S = C.SHOT_RANGES;
   $('#form').append(
-    group('Who', textbox('Name', h, 'name', 18, renamed), textbox('Tagline', h, 'tag', 70), choice('Body', h, 'base', Object.fromEntries(C.HERO_BASES.map((b) => [b, HEROES[b].name]))), slider('Size', h, 'size', R.size), ...tint(h)),
+    group('Who', textbox('Name', h, 'name', 18, renamed), textbox('Tagline', h, 'tag', 70), choice('Body', h, 'base', Object.fromEntries(C.HERO_BASES.map((b) => [b, HEROES[b].name]))), choice('Song', h, 'song', { '': 'Same as the body', ...Object.fromEntries(Object.entries(SONGS).map(([k, s]) => [k, s.title])) }), slider('Size', h, 'size', R.size), ...tint(h)),
     group('Fighter', slider('Health', h, 'hp', R.hp), slider('Run speed', h, 'speed', R.speed), slider('Jump power', h, 'jump', R.jump), slider('Jumps', h, 'jumps', R.jumps, 1), slider('Punch power', h, 'melee', R.melee), slider('Damage taken', h, 'defense', R.defense)),
     group('Shot', choice('Fires', h.shot, 'kind', { marker: 'Markers', ember: 'Embers', shuriken: 'Shurikens', carrot: 'Carrots', semicolon: 'Semicolons' }), slider('Damage', h.shot, 'dmg', S.dmg), slider('Bullet speed', h.shot, 'speed', S.speed), slider('Delay', h.shot, 'cd', S.cd), slider('Blast size', h.shot, 'blast', S.blast)),
     group('Special', choice('Move', h, 'special', Object.fromEntries(Object.entries(C.SPECIALS).map(([k, v]) => [k, v[0]])), () => refresh()), el('p', { className: 'hint', textContent: (C.SPECIALS[h.special] || [])[1] || '' })),

@@ -18,35 +18,35 @@ export const RAFTS = [{ x1: 9560, x2: 9740, y: 694 }, { x1: 10190, x2: 10390, y:
 
 export const HEROES = {
   bro: {
-    name: 'The Bro', tag: 'All-rounder. No shirt, no problem.',
+    name: 'The Bro', song: 'reaching', tag: 'All-rounder. No shirt, no problem.',
     hp: 100, speed: 6.4, jump: 18.5, jumps: 2, melee: 1, defense: 1, h: 98, w: 40,
     shot: { kind: 'marker', dmg: 9, speed: 16, cd: 11 },
     special: 'supersize', specialName: 'Supersize', specialText: 'Fries kick in. Go giant and trample everyone.',
     stats: [3, 3, 3],
   },
   rex: {
-    name: 'Rex', tag: 'Slow, stubborn, mostly teeth.',
+    name: 'Rex', song: 'hall', tag: 'Slow, stubborn, mostly teeth.',
     hp: 140, speed: 5.3, jump: 17.5, jumps: 2, melee: 1.4, defense: 0.85, h: 104, w: 54,
     shot: { kind: 'ember', dmg: 14, speed: 13, cd: 19 },
     special: 'flame', specialName: 'Hot Breath', specialText: 'Three seconds of fire in whatever direction you face.',
     stats: [5, 2, 5],
   },
   shade: {
-    name: 'Shade', tag: 'Fast hands, long dash, bad attitude.',
+    name: 'Shade', song: 'toccata', tag: 'Fast hands, long dash, bad attitude.',
     hp: 80, speed: 7.8, jump: 19, jumps: 2, melee: 0.95, defense: 1.1, h: 92, w: 36, dash: 1.3,
     shot: { kind: 'shuriken', dmg: 6, speed: 18, cd: 12, twin: true },
     special: 'strike', specialName: 'Shadow Strike', specialText: 'Time stops. Eight cuts, eight targets.',
     stats: [2, 5, 3],
   },
   bun: {
-    name: 'Bun', tag: 'Triple jump. Explosive vegetables.',
+    name: 'Bun', song: 'cancan', tag: 'Triple jump. Explosive vegetables.',
     hp: 90, speed: 7, jump: 19.5, jumps: 3, melee: 0.9, defense: 1, h: 106, w: 38,
     shot: { kind: 'carrot', dmg: 8, speed: 14, cd: 14, blast: 55 },
     special: 'storm', specialName: 'Carrot Storm', specialText: 'The sky fills with carrots. They explode.',
     stats: [3, 4, 2],
   },
   dev: {
-    name: 'The Dev', tag: 'Drew himself into the game in 2017.', locked: true,
+    name: 'The Dev', song: 'turca', tag: 'Drew himself into the game in 2017.', locked: true,
     hp: 100, speed: 6.6, jump: 18.5, jumps: 2, melee: 1.1, defense: 1, h: 102, w: 40,
     shot: { kind: 'semicolon', dmg: 6, speed: 17, cd: 7 },
     special: 'debug', specialName: 'debugger;', specialText: 'Pause everyone else and find the bugs.',

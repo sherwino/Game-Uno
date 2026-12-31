@@ -17,6 +17,7 @@ All values are clamped by `docs/remastered/js/content.js`. The limits below live
 | `melee` | 0.5 to 2 | 1 |
 | `defense` (damage taken, lower is tougher) | 0.6 to 1.5 | 1 |
 | `shot` | kind, dmg, speed, cd (steps between shots), blast, twin | marker |
+| `song` | reaching, hall, toccata, cancan, turca, comeatme, swamp | reaching |
 | `special` | supersize, flame, strike, storm, debug | supersize |
 
 A good hero is great at one thing and poor at another. Keep the Workshop's balance score inside the built-in range.
@@ -55,4 +56,5 @@ These need code:
 
 - **New hero body:** add the pose sources to `tools/build_sprites.py`, run it, and add the id to `HERO_BASES`. Never edit `frames.js` by hand.
 - **New AI:** add a method in `enemies.js`, an entry in `ENEMIES` and `AIS`, and a sim test that a bot can beat it.
+- **New song:** add it to `SONGS` in `songs.js`. The notation is explained at the top, and the tests check that every bar adds up.
 - **New special:** add it in `player.js`, `SPECIALS` and `render.js`.

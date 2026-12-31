@@ -31,6 +31,7 @@
       <div class="combo"><b id="h-combo">0</b><span id="h-mult">hits</span></div>
       <div id="go" hidden><b>GO</b><i></i></div>
       <div id="banner"><b></b><span></span></div>
+      <div id="tune"><b data-song></b> <span data-by></span></div>
       <div id="shout" aria-live="polite"></div>
     </div>
   </main>
@@ -64,7 +65,9 @@
   </section>
 
   <section id="screen-select" class="screen" hidden>
-    <header><h2>Pick your hero</h2><span id="select-mode"></span></header>
+    <header><h2>Pick your hero</h2><span id="select-mode"></span>
+      <div class="radio" role="group" aria-label="Radio"><button data-do="tuneback" type="button" aria-label="Previous song">&lt;</button><div aria-live="polite"><b data-song></b><span data-by></span></div><button data-do="tune" type="button" aria-label="Next song">&gt;</button></div>
+    </header>
     <div id="heroes" role="radiogroup" aria-label="Hero"></div>
     <div class="detail">
       <div class="words"><h3 id="d-name"></h3><p id="d-tag"></p><p id="d-special"></p></div>
@@ -103,6 +106,7 @@
         <tr><th scope="row">Shoot (hold)</th><td>C or L</td><td>Trigger</td></tr>
         <tr><th scope="row">Slide, then sprint</th><td>Shift</td><td>Bumper</td></tr>
         <tr><th scope="row">Special (yellow bar full)</th><td>V or I</td><td>Y</td></tr>
+        <tr><th scope="row">Change the song</th><td>T</td><td>Select</td></tr>
         <tr><th scope="row">Pause</th><td>P or Esc</td><td>Start</td></tr>
       </tbody>
     </table>
@@ -120,6 +124,7 @@
     <nav>
       <button data-do="resume" data-first type="button" class="primary">Resume</button>
       <button data-do="restart" type="button">Restart section</button>
+      <button data-do="tune" type="button">Radio: <span data-song></span></button>
       <button data-do="mute" data-mute type="button">Sound: on</button>
       <button data-do="title" type="button">Quit to title</button>
     </nav>

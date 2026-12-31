@@ -8,10 +8,11 @@ const PAD = { 0: 'jump', 1: 'heavy', 2: 'punch', 3: 'special', 4: 'dash', 5: 'da
 export class Input {
   constructor() {
     this.keys = {}; this.touch = {}; this.pad = {}; this.axis = 0; this.edges = new Set(); this.enabled = false;
-    this.onPause = () => {}; this.onTouch = () => {};
+    this.onPause = () => {}; this.onTouch = () => {}; this.onTune = () => {};
     addEventListener('keydown', (e) => {
       const a = KEYS[e.code];
       if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) { this.onPause(); return; }
+      if (e.code === 'KeyT' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { this.onTune(); return; }
       if (!a || !this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault(); if (!e.repeat) { this.keys[e.code] = a; this.edges.add(a); }
     });
@@ -52,7 +53,7 @@ export class Input {
       gp.buttons.forEach((b, i) => { if (b.pressed) { if (PAD[i]) now[PAD[i]] = true; now['b' + i] = true; } });
       if (gp.axes[0] < -0.35) now.left = true; if (gp.axes[0] > 0.35) now.right = true; if (gp.axes[1] > 0.55) now.down = true; if (gp.axes[1] < -0.55) now.up = true;
       for (const k in now) if (!this.pad[k]) { this.padEdges.push(k); if (this.enabled) this.edges.add(k); }
-      if (this.padEdges.includes('b9')) this.onPause();
+      if (this.padEdges.includes('b9')) this.onPause(); if (this.padEdges.includes('b8')) this.onTune();
     }
     this.pad = now;
   }

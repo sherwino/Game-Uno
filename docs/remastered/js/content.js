@@ -3,6 +3,7 @@
 //   localStorage                made in the Workshop on this device
 // Everything is checked and clamped here, so a bad pack can't break the game.
 import { HEROES, ENEMIES, WORLD, BOAT, WEAPONS, STORY } from './config.js';
+import { DIAL } from './songs.js';
 
 export const PACK_KEY = 'last-action-hero.pack.v1';
 export const HERO_BASES = ['bro', 'rex', 'shade', 'bun', 'dev'];
@@ -35,7 +36,7 @@ export function cleanHero(raw) {
   const base = one(h.base, HERO_BASES, 'bro'), b = BUILTIN_HEROES[base], n = nums(h, HERO_RANGES), shot = nums(h.shot, SHOT_RANGES);
   const special = one(h.special, Object.keys(SPECIALS), b.special);
   n.jumps = Math.round(n.jumps); shot.cd = Math.round(shot.cd);
-  return { base, tint: nums(h.tint, TINT_RANGES), name: text(h.name, 'New hero', 18), tag: text(h.tag, 'Made in the Workshop.', 70), ...n, h: Math.round(b.h * n.size), w: Math.round(b.w * n.size),
+  return { base, song: one(h.song, DIAL, b.song), tint: nums(h.tint, TINT_RANGES), name: text(h.name, 'New hero', 18), tag: text(h.tag, 'Made in the Workshop.', 70), ...n, h: Math.round(b.h * n.size), w: Math.round(b.w * n.size),
     shot: { kind: one(h.shot && h.shot.kind, SHOTS, b.shot.kind), ...shot, twin: !!(h.shot && h.shot.twin) }, special, specialName: SPECIALS[special][0], specialText: SPECIALS[special][1],
     stats: [n.hp / 40 + (1 - n.defense), (n.speed - 3.5) * 0.95, n.melee * 2.4 + shot.dmg / 20].map((v) => Math.max(1, Math.min(5, Math.round(v)))), custom: true };
 }

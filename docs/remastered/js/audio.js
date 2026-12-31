@@ -1,5 +1,7 @@
-// Every sound is synthesised at run time: no audio files, nothing to licence.
-let ctx, master, musicBus, sfxBus, noiseBuf, timer, step = 0, nextT = 0, track = null, muted = false;
+// Sound effects and most music are synthesised at run time. Songs live in songs.js.
+import { SONGS, CUES, compile } from './songs.js';
+
+let ctx, master, musicBus, sfxBus, noiseBuf, timer, step = 0, nextT = 0, track = null, song = null, held = false, muted = false;
 const last = {};
 
 export function unlock() {
@@ -14,10 +16,10 @@ export function unlock() {
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
-  if (track && !timer) startClock();
+  sync();
 }
 export function setMuted(m) { muted = m; if (master) master.gain.setTargetAtTime(m ? 0 : 0.8, ctx.currentTime, 0.02); }
-export function suspend(on) { if (!ctx) return; if (on) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); }
+export function suspend(on) { held = on; if (!ctx) return; sync(); if (on) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); }
 
 function tone(bus, type, f0, f1, t, dur, vol, cutoff) {
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -49,6 +51,7 @@ const SFX = {
   growl: (t) => { T('sawtooth', 92, 58, t, 0.6, 0.36, 700); N(t, 0.5, 0.16, 240, 'lowpass'); }, roar: (t) => { T('sawtooth', 170, 46, t, 1.1, 0.5, 1500); T('sawtooth', 121, 38, t, 1.2, 0.4, 900); N(t, 1, 0.4, 900, 'bandpass', 200); },
   chomp: (t) => { N(t, 0.1, 0.7, 1300); T('square', 110, 40, t, 0.16, 0.4); }, stomp: (t) => { T('sine', 110, 34, t, 0.24, 0.6); N(t, 0.14, 0.3, 300, 'lowpass'); }, splash: (t) => N(t, 0.4, 0.4, 2200, 'bandpass', 500),
   capsule: (t) => [880, 988, 880, 988].forEach((f, i) => T('triangle', f, f, t + i * 0.09, 0.08, 0.18)), motor: (t) => { for (let i = 0; i < 6; i++) T('sawtooth', 60 + i * 12, 50 + i * 12, t + i * 0.12, 0.13, 0.26, 500); }, putt: (t) => T('sawtooth', 78, 60, t, 0.16, 0.1, 360),
+  static: (t) => { N(t, 0.2, 0.26, 1200, 'bandpass', 5200); N(t + 0.1, 0.16, 0.2, 4200, 'bandpass', 900); T('sine', 1900, 520, t, 0.2, 0.05); },
   click: (t) => T('square', 620, 880, t, 0.06, 0.12), move: (t) => T('square', 440, 440, t, 0.03, 0.07),
 };
 const GAP = { hit: 0.03, tick: 0.04, shoot: 0.05, pop: 0.04, boom: 0.06, ko: 0.05, fire: 0.07, swing: 0.05, buzz: 0.12, splash: 0.1, land: 0.05 };
@@ -59,35 +62,56 @@ export function sfx(name) {
   last[name] = t; const f = SFX[name]; if (f) f(t + 0.001);
 }
 
-// ---- music: a small step sequencer --------------------------------------
+// ---- music: a small step sequencer, plus a player for recorded songs -----
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
-const _ = null;
-const TRACKS = {
-  menu: { bpm: 104, roots: [45, 41, 48, 43], bass: [0, _, _, 0, _, _, 12, _, 0, _, _, 0, _, 7, _, _], lead: [
-    [69, _, _, 72, _, _, 76, _, 74, _, 72, _, _, _, _, _], [69, _, _, 72, _, _, 77, _, 76, _, 72, _, _, _, _, _], [67, _, _, 72, _, _, 76, _, 79, _, 76, _, 74, _, 72, _], [71, _, _, 74, _, _, 79, _, 78, _, 74, _, _, _, _, _]], kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.' },
-  stage: { bpm: 156, roots: [45, 45, 41, 43], bass: [0, 0, 12, 0, 0, 12, 0, 7, 0, 0, 12, 0, 10, 0, 7, 0], lead: [
-    [69, _, 69, _, 72, _, 74, 76, _, 76, _, 74, 72, _, 69, _], [69, _, 69, _, 72, _, 74, 79, _, 76, _, 74, 76, _, _, _], [77, _, 76, _, 72, _, 69, 72, _, 69, _, 65, 69, _, 72, _], [74, _, 71, _, 74, _, 79, 78, _, 79, _, 74, 71, _, 74, _],
-    [81, _, _, 79, _, _, 76, _, 74, _, 76, _, _, _, 72, _], [76, _, _, 74, _, _, 72, _, 69, _, _, _, 72, 74, 76, _], [77, _, _, 76, _, _, 72, _, 77, _, 81, _, _, _, 77, _], [79, _, _, 78, _, _, 74, _, 71, _, 74, _, 79, _, 83, _]], kick: 'x..x..x.x..x..x.', snare: '....x.......x..x', hat: 'x.x.x.x.x.x.x.xx' },
-  boat: { bpm: 168, roots: [40, 43, 45, 47], bass: [0, _, 12, 0, _, 0, 12, _, 0, _, 12, 0, _, 7, 10, 12], lead: [
-    [76, _, 79, _, 83, _, _, 81, _, 79, _, 76, _, _, _, _], [74, _, 79, _, 83, _, _, 86, _, 83, _, 79, _, _, _, _], [76, _, 81, _, 84, _, _, 83, _, 81, _, 76, _, _, 79, _], [78, _, 83, _, 87, _, _, 83, _, 78, _, 75, _, 78, _, 83]], kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.' },
-  boss: { bpm: 178, roots: [40, 40, 41, 38], bass: [0, 0, 0, 12, 0, 0, 13, 0, 0, 0, 12, 0, 0, 10, 0, 1], lead: [
-    [64, _, _, 65, _, _, 64, _, 71, _, 70, _, 65, _, 64, _], [64, _, _, 65, _, _, 64, _, 76, _, 75, _, 71, _, 70, _], [65, _, _, 69, _, _, 72, _, 77, _, 76, _, 72, _, 69, _], [62, _, 65, _, 69, _, 74, _, 72, _, 69, _, 68, _, 71, _]], kick: 'x.x...x.x.x...x.', snare: '....x..x....x.x.', hat: 'xxxxxxxxxxxxxxxx' },
-};
+const compiled = {}, players = {};
+const find = (id) => SONGS[id] || CUES[id];
 
-export function music(name) { if (track === name) return; track = name; step = 0; if (ctx) { nextT = ctx.currentTime + 0.06; if (name) startClock(); } if (!name && timer) { clearInterval(timer); timer = null; } }
-function startClock() { if (timer) return; nextT = Math.max(nextT, ctx.currentTime + 0.05); timer = setInterval(pump, 30); }
-function pump() {
-  if (!track || !ctx || ctx.state !== 'running') return;
-  if (nextT < ctx.currentTime - 0.3) nextT = ctx.currentTime + 0.05; // resumed from the background
-  while (nextT < ctx.currentTime + 0.14) { play(TRACKS[track], step, nextT); nextT += 60 / TRACKS[track].bpm / 4 * (step % 2 ? 0.96 : 1.04); step++; }
+export function music(name) {
+  if (track === name) return;
+  track = name; song = null; step = 0; if (ctx) nextT = ctx.currentTime + 0.06; sync();
 }
-function play(k, s, t) {
-  const i = s % 16, bar = Math.floor(s / 16), root = k.roots[bar % k.roots.length], q = 60 / k.bpm / 4, M = musicBus;
+export const playing = () => track;
+
+// Makes what is sounding match `track`. Safe to call at any time, any number of times.
+function sync() {
+  if (!ctx) return;
+  const k = track && find(track), rec = k && k.file && !(players[track] && players[track].dead) ? player(track, k) : null;
+  for (const p of Object.values(players)) if (p !== rec && !p.el.paused) { p.el.pause(); p.el.currentTime = 0; }
+  // If a recording can't load, the game's own theme fills in.
+  song = !k || rec ? null : (compiled[track] = compiled[track] || compile(k.file ? SONGS.comeatme : k));
+  if (rec && !held && rec.el.paused) rec.el.play().catch(() => { /* blocked until the next tap, when unlock() tries again */ });
+  if (rec && held) rec.el.pause();
+  if (song && !timer) startClock(); else if (!song && timer) { clearInterval(timer); timer = null; }
+}
+function player(id, k) {
+  if (players[id]) return players[id];
+  const el = new Audio(new URL('../' + k.file, import.meta.url).href), g = ctx.createGain(), p = { el, dead: false };
+  el.loop = true; g.gain.value = k.vol || 1; ctx.createMediaElementSource(el).connect(g); g.connect(musicBus);
+  el.addEventListener('error', () => { p.dead = true; if (track === id) { step = 0; sync(); } });
+  return (players[id] = p);
+}
+function startClock() { nextT = Math.max(nextT, ctx.currentTime + 0.05); timer = setInterval(pump, 30); }
+function pump() {
+  if (!song || ctx.state !== 'running') return;
+  if (nextT < ctx.currentTime - 0.3) nextT = ctx.currentTime + 0.05; // resumed from the background
+  while (nextT < ctx.currentTime + 0.14) {
+    // `accel` songs get faster and faster over two passes, then drop back.
+    const bpm = song.bpm * (1 + (song.accel || 0) * (step % (song.steps * 2)) / (song.steps * 2));
+    play(song, step, nextT, 60 / bpm / 4); nextT += 60 / bpm / 4 * (step % 2 ? 0.96 : 1.04); step++;
+  }
+}
+function play(k, s, t, q) {
+  const i = s % 16, at = s % k.steps, pass = Math.floor(s / k.steps) % 3, [root, third] = k.chords[Math.floor(at / 8) % k.chords.length], M = musicBus;
   const b = k.bass[i]; if (b !== null) tone(M, 'sawtooth', hz(root - 12 + b), hz(root - 12 + b), t, q * 1.3, 0.42, 620);
-  // Two bars of lead, then it breathes: the tune sits out every fourth pass.
-  const l = k.lead[bar % k.lead.length][i], pass = Math.floor(bar / k.lead.length) % 4;
-  if (l !== null && pass !== 3) { tone(M, 'square', hz(l), hz(l), t, q * 2.2, 0.15, 3200); tone(M, 'square', hz(l) * 1.006, hz(l) * 1.006, t, q * 2.2, 0.08, 2600); if (pass === 2) tone(M, 'triangle', hz(l + 12), hz(l + 12), t, q * 2, 0.1); }
-  if (i % 2 === 0) { const third = root === 45 || root === 40 ? 3 : 4, n = [0, third, 7, 12][(i / 2 + bar) % 4]; tone(M, 'triangle', hz(root + 24 + n), hz(root + 24 + n), t, q * 1.1, 0.11); }
+  const n = k.notes.get(at);
+  if (n) {
+    const f = hz(n[0]), dur = q * Math.max(1.6, n[1] * 1.05), v = k.gain || 1;
+    if (k.voice === 'organ') { tone(M, 'square', f, f, t, dur * 1.3, 0.12, k.cutoff); tone(M, 'triangle', f * 2, f * 2, t, dur * 1.3, 0.1); tone(M, 'sawtooth', f / 2, f / 2, t, dur * 1.3, 0.09, 1800); }
+    else { tone(M, k.voice, f, f, t, dur, 0.15 * v, k.cutoff); tone(M, k.voice, f * 1.006, f * 1.006, t, dur, 0.08 * v, k.cutoff * 0.8); }
+    if (pass) tone(M, 'triangle', f * 2, f * 2, t, dur, 0.1 * v);
+  }
+  if (i % 2 === 0) { const c = [0, third, 7, 12][(i / 2 + Math.floor(s / 16)) % 4]; tone(M, 'triangle', hz(root + 24 + c), hz(root + 24 + c), t, q * 1.1, pass === 2 ? 0.13 : 0.09); }
   if (k.kick[i] === 'x') tone(M, 'sine', 150, 42, t, 0.13, 0.85);
   if (k.snare[i] === 'x') { noise(M, t, 0.13, 0.42, 1900, 'highpass'); tone(M, 'triangle', 210, 120, t, 0.08, 0.3); }
   if (k.hat[i] === 'x') noise(M, t, 0.035, 0.13, 8000, 'highpass');

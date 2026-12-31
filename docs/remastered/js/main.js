@@ -6,6 +6,7 @@ import { Input } from './input.js';
 import { Renderer } from './render.js';
 import { loadArt, dressCustom, sheets, drawActor } from './sprites.js';
 import * as audio from './audio.js';
+import { SONGS, DIAL } from './songs.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const KEY = 'last-action-hero.v1';
@@ -17,7 +18,7 @@ function writeSave() { try { localStorage.setItem(KEY, JSON.stringify(save)); } 
 if (!DIFFICULTY[save.difficulty]) save.difficulty = 'bro';
 
 const stage = $('#stage'), renderer = new Renderer($('#game')), input = new Input();
-let game, demo = true, bot = makeBot(), paused = false, mode = 'story', level = STORY, only = null, screen = null, view = { vw: 1366, vh: 768 }, shoutTimer = 0, bannerTimer = 0;
+let game, demo = true, bot = makeBot(), paused = false, mode = 'story', level = STORY, only = null, screen = null, view = { vw: 1366, vh: 768 }, shoutTimer = 0, bannerTimer = 0, tuneTimer = 0, dial = null;
 
 // ---- layout ----------------------------------------------------------------
 function layout() { const r = stage.getBoundingClientRect(); view = renderer.resize(r.width, r.height); if (game) game.resize(view.vw, view.vh); }
@@ -41,7 +42,7 @@ function startDemo() {
 function play(arena = 0) {
   demo = false; paused = false;
   game = new Game({ mode, level, only, hero: save.hero, difficulty: save.difficulty, arena, viewW: view.vw, viewH: view.vh, onEvent, sfx: audio.sfx });
-  show(null); hudReset(); audio.music('stage'); hud(true);
+  show(null); hudReset(); tuneIn(); hud(true);
   banner(mode === 'survival' ? 'Come At Me Bro' : level.arenas[arena].name, mode === 'survival' ? 'Survive as long as you can' : 'Clear every wave to move on');
 }
 
@@ -53,10 +54,10 @@ function setPaused(on) {
 function onEvent(type, d) {
   switch (type) {
     case 'shout': shout(d); break;
-    case 'arena': banner(d.name, d.boss ? 'Something is behind the waterfall' : ''); audio.music(d.boss ? 'boss' : d.boat ? 'boat' : 'stage'); $('#go').hidden = true; $('#boss').hidden = !d.boss; break;
+    case 'arena': banner(d.name, d.boss ? 'Something is behind the waterfall' : ''); if (d.boss) audio.music('boss'); else tuneIn(true); $('#go').hidden = true; $('#boss').hidden = !d.boss; break;
     case 'wave': $('#wave').textContent = mode === 'survival' ? `Wave ${d.wave}` : `Wave ${d.wave}/${d.of}`; break;
     case 'cleared': $('#wave').textContent = ''; $('#go').hidden = false; $('#go b').textContent = d.next && d.next.boat ? 'GET TO THE BOAT' : 'GO'; break;
-    case 'sail': $('#go').hidden = true; audio.music('boat'); break;
+    case 'sail': $('#go').hidden = true; break;
     case 'bossdown': audio.music(null); $('#boss').hidden = true; break;
     case 'gameover': audio.music(null); setTimeout(() => finish(d, false), 500); break;
     case 'win': finish(d, true); break;
@@ -99,6 +100,21 @@ function banner(t, sub) { const e = $('#banner'); e.querySelector('b').textConte
 
 function portrait(cv, id) { const d = HEROES[id], base = d.base || id, c = cv.getContext('2d'), s = { bro: 1.5, rex: 1.05, shade: 1.25, bun: 1.05, dev: 1.35 }[base] / (d.size || 1), top = { bro: 46, rex: 61, shade: 59, bun: 72, dev: 60 }[base]; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 64, 64); c.translate(base === 'rex' ? 22 : 32, 4 + top * s * sheets[id].scale); drawActor(c, id, { scale: s }); }
 
+// ---- radio -----------------------------------------------------------------
+// Picking a hero puts their song on. Turning the dial keeps your choice until you change hero.
+const station = () => dial || HEROES[save.hero].song;
+function tuneIn(quiet) {
+  const s = SONGS[station()]; audio.music(station());
+  for (const e of $$('[data-song]')) if (e.textContent !== s.title) e.textContent = s.title;
+  for (const e of $$('[data-by]')) if (e.textContent !== s.by) e.textContent = s.by;
+  if (!quiet) { const e = $('#tune'); e.classList.add('in'); clearTimeout(tuneTimer); tuneTimer = setTimeout(() => e.classList.remove('in'), 4200); }
+}
+function turnDial(by) {
+  dial = DIAL[(DIAL.indexOf(station()) + by + DIAL.length) % DIAL.length];
+  if (paused) audio.suspend(false); // so you can hear what you're choosing
+  audio.sfx('static'); tuneIn();
+}
+
 // ---- hero select -------------------------------------------------------------
 const cards = {};
 function buildSelect() {
@@ -112,7 +128,7 @@ function buildSelect() {
     cards[id] = { b, cv, c: cv.getContext('2d'), t: 0 };
   }
 }
-function pick(id, quiet) { const was = save.hero; save.hero = id; writeSave(); if (was !== id || !quiet) audio.sfx('click'); for (const k in cards) { cards[k].b.setAttribute('aria-checked', String(k === id)); if (k === id) { setTimeout(() => { cards[k].b.dataset.armed = '1'; }, 250); cards[k].t = 0; } else delete cards[k].b.dataset.armed; } describe(id); }
+function pick(id, quiet) { const was = save.hero; save.hero = id; if (was !== id) { dial = null; audio.sfx('static'); } tuneIn(true); writeSave(); if (was !== id || !quiet) audio.sfx('click'); for (const k in cards) { cards[k].b.setAttribute('aria-checked', String(k === id)); if (k === id) { setTimeout(() => { cards[k].b.dataset.armed = '1'; }, 250); cards[k].t = 0; } else delete cards[k].b.dataset.armed; } describe(id); }
 function describe(id) {
   const d = HEROES[id], locked = d.locked && !save.dev;
   $('#d-name').textContent = locked ? '???' : d.name; $('#d-tag').textContent = locked ? 'Finish the story to unlock.' : d.tag;
@@ -147,11 +163,11 @@ function refreshTitle() { const bits = []; if (save.best) bits.push(`Best ${save
 function syncDifficulty() { for (const b of $$('[data-diff]')) b.setAttribute('aria-checked', String(b.dataset.diff === save.difficulty)); }
 function syncMute() { for (const b of $$('[data-mute]')) { b.setAttribute('aria-pressed', String(save.muted)); b.textContent = save.muted ? 'Sound: off' : 'Sound: on'; } }
 const actions = {
-  story: () => openSelect('story'), survival: () => openSelect('survival'), help: () => show('help'), title: () => { if (demo) { show('title'); } else { audio.suspend(false); startDemo(); } },
+  story: () => openSelect('story'), survival: () => openSelect('survival'), help: () => show('help'), title: () => { if (demo) { show('title'); audio.music('menu'); } else { audio.suspend(false); startDemo(); } },
   start: () => play(), resume: () => setPaused(false), pause: () => setPaused(true),
   restart: () => { const a = game.arenaIdx; audio.suspend(false); play(mode === 'story' ? a : 0); },
-  retry: () => { game.retry(); show(null); hudReset(); audio.music(mode === 'story' && level.arenas[game.arenaIdx].boat ? 'boat' : 'stage'); }, again: () => openSelect(mode, level),
-  levels: () => show('levels'),
+  retry: () => { game.retry(); show(null); hudReset(); tuneIn(); }, again: () => openSelect(mode, level),
+  levels: () => show('levels'), tune: () => turnDial(1), tuneback: () => turnDial(-1),
   mute: () => { save.muted = !save.muted; writeSave(); audio.setMuted(save.muted); syncMute(); },
 };
 document.addEventListener('click', (e) => {
@@ -179,7 +195,8 @@ addEventListener('keydown', (e) => {
 });
 function padMenu() { if (!screen) return; for (const k of input.padEdges) { if (k === 'left' || k === 'b14') moveFocus(-1, 0); else if (k === 'right' || k === 'b15') moveFocus(1, 0); else if (k === 'up' || k === 'b12') moveFocus(0, -1); else if (k === 'down' || k === 'b13') moveFocus(0, 1); else if (k === 'b0' && document.activeElement && document.activeElement.click) { audio.unlock(); const h = document.activeElement.classList.contains('hero'); if (h && document.activeElement.getAttribute('aria-disabled') !== 'true') play(); else document.activeElement.click(); return; } } }
 
-input.onPause = () => { if (['help', 'select', 'levels'].includes(screen)) { audio.sfx('click'); show('title'); } else setPaused(!paused); };
+input.onPause = () => { if (['help', 'select', 'levels'].includes(screen)) { audio.sfx('click'); show('title'); audio.music('menu'); } else setPaused(!paused); };
+input.onTune = () => { if (screen === 'select' || screen === 'pause' || (!screen && !demo)) turnDial(1); };
 input.onTouch = () => audio.unlock();
 input.bindTouch($('#touch'));
 document.addEventListener('visibilitychange', () => { if (document.hidden) { setPaused(true); audio.suspend(true); } else if (!paused) audio.suspend(false); });
@@ -203,5 +220,5 @@ function startDemoQuiet() { game = new Game({ mode: 'survival', hero: ['bro', 'r
 
 audio.setMuted(save.muted); syncMute(); syncDifficulty(); layout();
 Promise.all([loadArt((p) => { $('#load').style.transform = `scaleX(${p})`; }), document.fonts ? document.fonts.load('20px "Permanent Marker"').catch(() => {}) : null, loadContent()])
-  .then(() => { dressCustom(HEROES, ENEMIES); if (!HEROES[save.hero] || (HEROES[save.hero].locked && !save.dev)) save.hero = 'bro'; buildSelect(); buildLevels(); startDemo(); testDrive(); last = performance.now(); requestAnimationFrame(loop); if (new URLSearchParams(location.search).has('debug')) window.LAH = { get game() { return game; }, save, play: (a, m = 'story') => { mode = m; level = STORY; only = null; play(a); }, view: () => view, bot: () => makeBot() }; })
+  .then(() => { dressCustom(HEROES, ENEMIES); if (!HEROES[save.hero] || (HEROES[save.hero].locked && !save.dev)) save.hero = 'bro'; buildSelect(); buildLevels(); startDemo(); testDrive(); last = performance.now(); requestAnimationFrame(loop); if (new URLSearchParams(location.search).has('debug')) window.LAH = { get game() { return game; }, save, play: (a, m = 'story') => { mode = m; level = STORY; only = null; play(a); }, view: () => view, bot: () => makeBot(), song: () => audio.playing() }; })
   .catch((e) => { $('#loading p').textContent = 'The art didn\'t load. Check your connection and refresh.'; console.error(e); });

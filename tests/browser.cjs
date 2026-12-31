@@ -28,7 +28,9 @@ const server = http.createServer((q, r) => { let f = path.join(root, decodeURICo
   // Keyboard-only run through the menus into a fight with each hero.
   p = await open({ viewport: { width: 1366, height: 768 } }, 'remastered/?debug'); await p.waitForSelector('#screen-title:not([hidden])');
   await p.keyboard.press('Enter'); await p.waitForSelector('#screen-select:not([hidden])'); await p.keyboard.press('ArrowRight'); await snap(p, 'select');
-  assert.equal(await p.evaluate(() => LAH.save.hero), 'rex'); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+  assert.equal(await p.evaluate(() => LAH.save.hero), 'rex');
+  assert.equal(await p.evaluate(() => LAH.song()), 'hall'); await p.keyboard.press('KeyT'); assert.equal(await p.evaluate(() => LAH.song()), 'toccata'); await p.keyboard.press('ArrowLeft'); assert.equal(await p.evaluate(() => LAH.song()), 'reaching'); await p.waitForResponse((r) => r.url().endsWith('reaching.mp3'), { timeout: 4000 }).catch(() => {}); await p.keyboard.press('ArrowRight'); assert.equal(await p.evaluate(() => LAH.song()), 'hall');
+  await p.keyboard.press('Enter'); await p.waitForTimeout(700);
   assert.equal(await p.evaluate(() => LAH.game.player.id), 'rex'); const x = await p.evaluate(() => LAH.game.player.x);
   await p.keyboard.down('KeyD'); await p.waitForTimeout(600); await p.keyboard.up('KeyD'); assert.ok(await p.evaluate(() => LAH.game.player.x) > x + 60, 'runs');
   await p.keyboard.press('KeyP'); await p.waitForSelector('#screen-pause:not([hidden])'); const t = await p.evaluate(() => LAH.game.time); await p.waitForTimeout(250); assert.equal(await p.evaluate(() => LAH.game.time), t, 'pause freezes the sim'); await snap(p, 'pause'); await p.keyboard.press('KeyP');

@@ -18,8 +18,8 @@ No compromised library or CDN was found. The remaster and Workshop have no runti
 
 ## Asset rights to resolve
 
-These came with the 2017 project. They are not security problems, but the owner should replace or license them before any commercial release.
+These came with the 2017 project. They are not security problems, but the owner should replace or license them before any commercial release. The owner knows and has chosen to keep them, as the game is non-commercial.
 
-- **Music in `docs/original/aud/`** appears from its ID3 tags to be commercial recordings: Nero "Reaching Out", Konami Suikoden II "Enemy Attack", Coubo "Flavor of Lips" and a Street Fighter Ken theme remix. The remaster doesn't use them.
+- **Music in `docs/original/aud/`** appears from its ID3 tags to be commercial recordings: Nero "Reaching Out", Konami Suikoden II "Enemy Attack", Coubo "Flavor of Lips" and a Street Fighter Ken theme remix. The remaster plays "Reaching Out" as The Bro's song, from the same file. To remove it, change `song` for `bro` in `config.js` and delete `reaching` from `songs.js`. Every other song in the remaster is a public-domain composition or original, played by the game's own synth.
 - **The backdrop** is from SNK's Metal Slug. Both versions use it.
 - **The fries sprite in the original** carries McDonald's branding. The remaster has its own.
